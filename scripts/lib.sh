@@ -15,6 +15,13 @@ github_id() { gh api "$1" -q .id 2>/dev/null | grep -E '^[0-9]+$' || true; }  # 
 GITHUB_OWNER_ID="${GITHUB_OWNER_ID:-$(github_id "users/$GITHUB_OWNER")}"
 REPO_ID="${REPO_ID:-$(github_id "repos/$GITHUB_OWNER/$REPO_NAME")}"
 APP_REPO_ID="${APP_REPO_ID:-$(github_id "repos/$GITHUB_OWNER/$APP_REPO_NAME")}"
+# The default owner's and repositories' IDs, used when gh is not signed in. They never change.
+if [[ "$GITHUB_OWNER" == RUYANGA && "$REPO_NAME" == AWS-Onward-Delivery-Photos-Storage-Infra \
+      && "$APP_REPO_NAME" == AWS-Onward-Delivery-Photos-Storage-App ]]; then
+  GITHUB_OWNER_ID="${GITHUB_OWNER_ID:-144314245}"
+  REPO_ID="${REPO_ID:-1466915218}"
+  APP_REPO_ID="${APP_REPO_ID:-1466915915}"
+fi
 # Reuse AVAILABLE GitHub connections instead of creating onward-<env>-github (skips the console step).
 # Connections are Regional, so each Region needs its own:
 #   PRIMARY_CONNECTION_ARN=arn:aws:codeconnections:eu-west-1:... DR_CONNECTION_ARN=arn:aws:codeconnections:eu-central-1:... \
