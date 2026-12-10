@@ -15,6 +15,13 @@ github_id() { gh api "$1" -q .id 2>/dev/null | grep -E '^[0-9]+$' || true; }  # 
 GITHUB_OWNER_ID="${GITHUB_OWNER_ID:-$(github_id "users/$GITHUB_OWNER")}"
 REPO_ID="${REPO_ID:-$(github_id "repos/$GITHUB_OWNER/$REPO_NAME")}"
 APP_REPO_ID="${APP_REPO_ID:-$(github_id "repos/$GITHUB_OWNER/$APP_REPO_NAME")}"
+# The default owner's and repositories' IDs, used when gh is not signed in. They never change.
+if [[ "$GITHUB_OWNER" == RUYANGA && "$REPO_NAME" == AWS-Onward-Delivery-Photos-Storage-Infra \
+      && "$APP_REPO_NAME" == AWS-Onward-Delivery-Photos-Storage-App ]]; then
+  GITHUB_OWNER_ID="${GITHUB_OWNER_ID:-144314245}"
+  REPO_ID="${REPO_ID:-1466915218}"
+  APP_REPO_ID="${APP_REPO_ID:-1466915915}"
+fi
 # Reuse AVAILABLE GitHub connections instead of creating onward-<env>-github (skips the console step).
 # Connections are Regional, so each Region needs its own:
 #   PRIMARY_CONNECTION_ARN=arn:aws:codeconnections:eu-west-1:... DR_CONNECTION_ARN=arn:aws:codeconnections:eu-central-1:... \
@@ -29,6 +36,9 @@ PLATFORM_STACK="${PROJECT}-${ENVIRONMENT}-platform"
 ECR_REPOSITORY="${PROJECT}-${ENVIRONMENT}/delivery-photos-app"
 TAGS=(Project=onward-delivery-photos "Environment=$ENVIRONMENT" Owner=platform-team
       CostCenter=logistics-proof-of-delivery DataClassification=confidential ManagedBy=cloudformation-gitsync)
+
+# Retry throttling and dropped connections instead of failing a long run on one blip.
+export AWS_RETRY_MODE="${AWS_RETRY_MODE:-standard}" AWS_MAX_ATTEMPTS="${AWS_MAX_ATTEMPTS:-8}"
 
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 

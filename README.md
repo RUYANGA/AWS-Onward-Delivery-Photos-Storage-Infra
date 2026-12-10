@@ -46,6 +46,8 @@ deployments/dev/*.yaml          Git sync deployment files: parameters and tags p
 scripts/bootstrap.sh            build or rebuild from scratch
 scripts/deploy-direct.sh        deploy the stacks with the CLI while Git sync waits for connection approval
 scripts/teardown.sh             delete after a demo (cost control)
+scripts/destroy.sh              remove everything in AWS, data included
+scripts/redeploy.sh             rebuild everything from nothing (after destroy.sh)
 scripts/check_standards.sh      no inline policies, IAM users, keys or SSH; deployment files valid (also in CI)
 scripts/nested-templates.sh     version / check / publish the nested templates
 scripts/live-review-checks.sh   one command per client check
@@ -175,10 +177,31 @@ To show a release, change the app, merge to `main`, and watch CodeDeploy shift t
 
 ## Teardown
 
-`./scripts/teardown.sh` stops Git sync and deletes the pipeline, platform and replica stacks
-(set `DbDeletionProtection: "false"` and merge first; RDS takes a final snapshot). The photo
-buckets, replica, database backup vaults (both Regions), ECR repository, template and deploy-bundle buckets are
-retained on purpose (evidence and release history). To remove a bucket, an account administrator deletes its policy, empties all
-versions and then deletes it. A backup vault is removed the same way: delete its recovery points, then the
-vault. The stacks create these names again, so remove the retained vaults before a rebuild. Rebuild with
-`./scripts/bootstrap.sh sync`.
+Two ways to stop paying for the environment:
+
+| Script | Removes | Keeps |
+|---|---|---|
+| `./scripts/teardown.sh` | pipeline, platform and replica stacks (RDS takes a final snapshot) | photo buckets, replica, backup vaults, ECR images, template and deploy-bundle buckets, bootstrap stacks |
+| `./scripts/destroy.sh` | **everything** in both Regions: all stacks including bootstrap, photos and replica, database and its snapshots, backup vaults, ECR images, bundles, templates, task definitions, logs, parameters and secrets | nothing; shared account resources such as the GitHub OIDC provider are left alone |
+
+`teardown.sh` needs `DbDeletionProtection: "false"` merged first; rebuild with `./scripts/bootstrap.sh sync`.
+
+`destroy.sh` asks you to type `destroy onward-dev` (or set `CONFIRM=destroy-onward-dev`), turns off the
+database's deletion protection, deletes the stacks in dependency order, removes the evidence bucket
+policies so the versioned buckets can be emptied, deletes secrets without the recovery window (so a
+rebuild can reuse the names) and finally lists anything left. It is safe to run again.
+**Nothing deleted by it can be recovered.**
+
+### Rebuild after destroy.sh
+
+```bash
+./scripts/redeploy.sh                 # everything, about 40 minutes
+ADMIN_PASSWORD='...' ./scripts/redeploy.sh   # also set the administrator's password
+./scripts/redeploy.sh stacks          # or one step: bootstrap | templates | image | stacks | bundle | pipeline
+```
+
+It deploys the bootstrap stacks, publishes the nested templates, builds and pushes the app image from
+`../onward-delivery-photos-app`, deploys the replica and platform stacks, builds the deployment bundle
+and creates the pipeline, all with the AWS CLI. Without `ADMIN_PASSWORD` the administrator gets a
+random password, stored in Secrets Manager as `onward/dev/app/admin-password`. To turn Git sync back
+on, approve the two new GitHub connections in the console and run `./scripts/bootstrap.sh sync`.

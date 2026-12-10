@@ -20,7 +20,8 @@ case "$phase" in connection|sync) ;; *) echo "unknown phase: $phase (connection|
 oidc_overrides() {
   local arn owned
   arn="$(aws iam list-open-id-connect-providers --query \
-    "OpenIDConnectProviderList[?ends_with(Arn, 'token.actions.githubusercontent.com')].Arn | [0]" --output text)"
+    "OpenIDConnectProviderList[?ends_with(Arn, 'token.actions.githubusercontent.com')].Arn | [0]" --output text)" ||
+    { echo "Could not list the IAM OIDC providers; stopping rather than guessing." >&2; return 1; }
   owned="$(aws cloudformation describe-stack-resource --region "$PRIMARY_REGION" --stack-name "$BOOTSTRAP_STACK" \
     --logical-resource-id GitHubOidcProvider --query StackResourceDetail.PhysicalResourceId --output text 2>/dev/null || true)"
   if [[ "$arn" != None && -n "$arn" && "$owned" != "$arn" ]]; then
@@ -54,11 +55,14 @@ current() {
   [[ "$value" == true ]] && echo true || echo false
 }
 
-# shellcheck disable=SC2046  # oidc_overrides prints several KEY=VALUE words on purpose
+# Looked up once; the script stops if the lookup fails, as guessing could try to create a second provider.
+OIDC_OVERRIDES="$OIDC_OVERRIDES" || exit 1
+
+# shellcheck disable=SC2086  # OIDC_OVERRIDES holds several KEY=VALUE words on purpose
 if [[ $phase == connection ]]; then
   deploy_bootstrap "$DR_REGION" dr "$(current "$DR_REGION" ConnectionReady)" "$DR_CONNECTION_ARN"
   deploy_bootstrap "$PRIMARY_REGION" primary "$(current "$PRIMARY_REGION" ConnectionReady)" "$PRIMARY_CONNECTION_ARN" \
-    PipelineReady="$(current "$PRIMARY_REGION" PipelineReady)" $(oidc_overrides)
+    PipelineReady="$(current "$PRIMARY_REGION" PipelineReady)" $OIDC_OVERRIDES
   say "Next steps"
   [[ -z "$DR_CONNECTION_ARN$PRIMARY_CONNECTION_ARN" ]] && \
     echo "1. Authorise both connections: Console > Developer Tools > Settings > Connections > $PROJECT-$ENVIRONMENT-github > Update pending connection (in $DR_REGION and $PRIMARY_REGION)."
@@ -100,7 +104,7 @@ wait_for_sync "$DR_REGION" "$DR_STACK" 15
 # 2. Platform: network, storage, database, application and edge (nested stacks).
 #    The service starts with the :latest image; after that CodeDeploy owns the running image.
 placeholder "$PRIMARY_REGION" "$PLATFORM_STACK"
-deploy_bootstrap "$PRIMARY_REGION" primary true "$primary_connection" PipelineReady=false $(oidc_overrides)
+deploy_bootstrap "$PRIMARY_REGION" primary true "$primary_connection" PipelineReady=false $OIDC_OVERRIDES
 wait_for_sync "$PRIMARY_REGION" "$PLATFORM_STACK" 45
 
 # 3. Release pipeline. It imports the platform's exports and releases the deployment bundle
@@ -113,7 +117,7 @@ if ! aws s3api head-object --region "$PRIMARY_REGION" --bucket "$bundle_bucket" 
   exit 0
 fi
 placeholder "$PRIMARY_REGION" "$PIPELINE_STACK"
-deploy_bootstrap "$PRIMARY_REGION" primary true "$primary_connection" PipelineReady=true $(oidc_overrides)
+deploy_bootstrap "$PRIMARY_REGION" primary true "$primary_connection" PipelineReady=true $OIDC_OVERRIDES
 wait_for_sync "$PRIMARY_REGION" "$PIPELINE_STACK" 15
 
 say "Delivery photos: $(out "$PRIMARY_REGION" "$PLATFORM_STACK" ApplicationUrl)"
