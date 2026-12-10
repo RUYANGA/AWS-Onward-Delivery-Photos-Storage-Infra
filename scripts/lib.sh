@@ -30,6 +30,9 @@ ECR_REPOSITORY="${PROJECT}-${ENVIRONMENT}/delivery-photos-app"
 TAGS=(Project=onward-delivery-photos "Environment=$ENVIRONMENT" Owner=platform-team
       CostCenter=logistics-proof-of-delivery DataClassification=confidential ManagedBy=cloudformation-gitsync)
 
+# Retry throttling and dropped connections instead of failing a long run on one blip.
+export AWS_RETRY_MODE="${AWS_RETRY_MODE:-standard}" AWS_MAX_ATTEMPTS="${AWS_MAX_ATTEMPTS:-8}"
+
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
 # out <region> <stack> <output-key>
