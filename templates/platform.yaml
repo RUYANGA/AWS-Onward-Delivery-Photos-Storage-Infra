@@ -192,6 +192,9 @@ Parameters:
 Resources:
   NetworkStack:
     Type: AWS::CloudFormation::Stack
+    # Stateful resources inside keep their own Retain/Snapshot policies.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       TemplateURL: !Sub "https://${ProjectName}-${Environment}-cfn-templates-${AWS::AccountId}-${AWS::Region}.s3.${AWS::Region}.${AWS::URLSuffix}/platform/${NestedTemplatesVersion}/network.yaml"
       Parameters:
@@ -209,6 +212,8 @@ Resources:
 
   DatabaseStack:
     Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       TemplateURL: !Sub "https://${ProjectName}-${Environment}-cfn-templates-${AWS::AccountId}-${AWS::Region}.s3.${AWS::Region}.${AWS::URLSuffix}/platform/${NestedTemplatesVersion}/database.yaml"
       Parameters:
@@ -226,6 +231,8 @@ Resources:
 
   EdgeStack:
     Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       TemplateURL: !Sub "https://${ProjectName}-${Environment}-cfn-templates-${AWS::AccountId}-${AWS::Region}.s3.${AWS::Region}.${AWS::URLSuffix}/platform/${NestedTemplatesVersion}/edge.yaml"
       Parameters:
@@ -238,6 +245,8 @@ Resources:
 
   StorageStack:
     Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       TemplateURL: !Sub "https://${ProjectName}-${Environment}-cfn-templates-${AWS::AccountId}-${AWS::Region}.s3.${AWS::Region}.${AWS::URLSuffix}/platform/${NestedTemplatesVersion}/storage.yaml"
       Parameters:
@@ -250,6 +259,8 @@ Resources:
 
   ApplicationStack:
     Type: AWS::CloudFormation::Stack
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       TemplateURL: !Sub "https://${ProjectName}-${Environment}-cfn-templates-${AWS::AccountId}-${AWS::Region}.s3.${AWS::Region}.${AWS::URLSuffix}/platform/${NestedTemplatesVersion}/application.yaml"
       Parameters:

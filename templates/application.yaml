@@ -81,6 +81,9 @@ Resources:
 
   AppLogGroup:
     Type: AWS::Logs::LogGroup
+    # Logs are kept for LogRetentionDays, not beyond the stack.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       LogGroupName: !Sub "/ecs/${ProjectName}-${Environment}/delivery-photos-app"
       RetentionInDays: !Ref LogRetentionDays
@@ -289,6 +292,9 @@ Resources:
   # Rotating it signs everyone out; nothing else depends on it.
   DjangoSecretKey:
     Type: AWS::SecretsManager::Secret
+    # Regenerated on a rebuild; keeping it would block the same name.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       Name: !Sub "${ProjectName}/${Environment}/app/django-secret-key"
       Description: Django SECRET_KEY shared by every task (signs sessions).
@@ -301,6 +307,9 @@ Resources:
   # start new tasks by releasing again (Release change on the pipeline).
   AdminPasswordSecret:
     Type: AWS::SecretsManager::Secret
+    # Regenerated on a rebuild; keeping it would block the same name.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       Name: !Sub "${ProjectName}/${Environment}/app/admin-password"
       Description: Password of the delivery photos administrator (ADMIN_EMAIL).

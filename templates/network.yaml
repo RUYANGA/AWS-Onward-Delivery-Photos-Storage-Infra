@@ -522,6 +522,9 @@ Resources:
   # ===========================================================================
   OriginVerifySecret:
     Type: AWS::SecretsManager::Secret
+    # Regenerated on a rebuild; keeping it would block the same name.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       Name: !Sub "${ProjectName}/${Environment}/cloudfront-origin-verify"
       Description: Shared value CloudFront sends to the ALB so only Onward's distribution can reach it.
